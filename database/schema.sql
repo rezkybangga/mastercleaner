@@ -2,6 +2,9 @@
 -- MasterCleaner Database Schema (TiDB Cloud Serverless / MySQL 8 Compatible)
 -- ============================================================================
 
+CREATE DATABASE IF NOT EXISTS mastercleaner;
+USE mastercleaner;
+
 CREATE TABLE IF NOT EXISTS users (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   username VARCHAR(60) NOT NULL UNIQUE,
