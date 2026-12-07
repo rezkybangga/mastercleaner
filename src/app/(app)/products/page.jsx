@@ -1,13 +1,17 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowDownUp,
+  Camera,
   Edit3,
+  ExternalLink,
+  ImagePlus,
   Loader2,
   Package,
   PackagePlus,
   Plus,
+  QrCode,
   Search,
   Trash2,
 } from 'lucide-react';
@@ -41,6 +45,8 @@ import {
 } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { QrCodeModal } from '@/components/QrCodeModal';
+import { compressImageFile } from '@/lib/image-utils';
 import { formatDateTime, formatRupiah } from '@/lib/utils';
 
 export default function ProductsPage() {
@@ -67,8 +73,14 @@ export default function ProductsPage() {
   const [stock, setStock] = useState('0');
   const [minStock, setMinStock] = useState('5');
   const [description, setDescription] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [isPublic, setIsPublic] = useState(true);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+
+  const galleryInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
 
   // Stock Mutation Modal
   const [stockTarget, setStockTarget] = useState(null);
@@ -116,6 +128,8 @@ export default function ProductsPage() {
     setStock('0');
     setMinStock('5');
     setDescription('');
+    setImageUrl('');
+    setIsPublic(true);
     setFormError('');
     setFormOpen(true);
   };
@@ -131,8 +145,23 @@ export default function ProductsPage() {
     setStock(String(p.stock));
     setMinStock(String(p.min_stock));
     setDescription(p.description || '');
+    setImageUrl(p.image_url || '');
+    setIsPublic(p.is_public === undefined ? true : Boolean(p.is_public));
     setFormError('');
     setFormOpen(true);
+  };
+
+  const handleProductImagePick = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImageFile(file, 1000, 0.78);
+      setImageUrl(compressed);
+      setFormError('');
+    } catch (err) {
+      setFormError(err.message);
+    }
+    e.target.value = '';
   };
 
   const handleSaveProduct = async (e) => {
@@ -155,6 +184,8 @@ export default function ProductsPage() {
           stock: parseInt(stock || 0, 10),
           min_stock: parseInt(minStock || 5, 10),
           description,
+          image_url: imageUrl || null,
+          is_public: isPublic,
         }),
       });
       const data = await res.json();
@@ -217,10 +248,22 @@ export default function ProductsPage() {
             Kelola katalog pembersih, harga modal (HPP), harga jual, stok tersedia, dan kartu stok.
           </p>
         </div>
-        <Button onClick={openCreateModal} className="gap-2">
-          <Plus className="h-4 w-4" />
-          Tambah Produk
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => setQrOpen(true)} className="gap-1.5">
+            <QrCode className="h-4 w-4 text-primary" />
+            QR Katalog
+          </Button>
+          <Button asChild variant="outline" size="sm" className="gap-1.5">
+            <a href="/katalog" target="_blank" rel="noopener noreferrer">
+              <ExternalLink className="h-4 w-4" />
+              Katalog Publik
+            </a>
+          </Button>
+          <Button onClick={openCreateModal} className="gap-2">
+            <Plus className="h-4 w-4" />
+            Tambah Produk
+          </Button>
+        </div>
       </div>
 
       {/* Summary KPIs */}
@@ -342,10 +385,26 @@ export default function ProductsPage() {
                             <TableRow key={p.id}>
                               <TableCell className="font-mono text-xs">{p.sku}</TableCell>
                               <TableCell>
-                                <p className="font-semibold">{p.name}</p>
-                                <p className="text-xs text-muted-foreground">
-                                  {p.category} • Satuan: {p.unit}
-                                </p>
+                                <div className="flex items-center gap-3">
+                                  {p.image_url ? (
+                                    <img
+                                      src={p.image_url}
+                                      alt={p.name}
+                                      className="h-11 w-11 shrink-0 rounded-lg border object-cover"
+                                    />
+                                  ) : (
+                                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border bg-muted text-muted-foreground">
+                                      <Package className="h-5 w-5" />
+                                    </div>
+                                  )}
+                                  <div>
+                                    <p className="font-semibold">{p.name}</p>
+                                    <p className="text-xs text-muted-foreground">
+                                      {p.category} • Satuan: {p.unit}
+                                      {p.is_public === 0 && ' • Tersembunyi dari Katalog'}
+                                    </p>
+                                  </div>
+                                </div>
                               </TableCell>
                               <TableCell className="text-right tabular-nums text-muted-foreground">
                                 {formatRupiah(p.cost_price)}
@@ -406,11 +465,24 @@ export default function ProductsPage() {
                       return (
                         <div key={p.id} className="rounded-xl border p-3.5 space-y-2.5">
                           <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
-                              <span className="font-mono text-[11px] text-muted-foreground">
-                                {p.sku} • {p.category}
-                              </span>
-                              <p className="font-semibold text-sm">{p.name}</p>
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              {p.image_url ? (
+                                <img
+                                  src={p.image_url}
+                                  alt={p.name}
+                                  className="h-11 w-11 shrink-0 rounded-lg border object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border bg-muted text-muted-foreground">
+                                  <Package className="h-5 w-5" />
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <span className="font-mono text-[11px] text-muted-foreground">
+                                  {p.sku} • {p.category}
+                                </span>
+                                <p className="font-semibold text-sm truncate">{p.name}</p>
+                              </div>
                             </div>
                             <Badge variant={isOut ? 'destructive' : isLow ? 'warning' : 'success'}>
                               {p.stock} {p.unit}
@@ -635,6 +707,74 @@ export default function ProductsPage() {
               />
             </div>
 
+            {/* Upload Foto Produk untuk Katalog */}
+            <div className="rounded-xl border border-dashed p-3 bg-muted/30 space-y-2">
+              <Label className="text-xs font-semibold">Foto Produk Katalog (Opsional)</Label>
+              <input
+                ref={galleryInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleProductImagePick}
+              />
+              <input
+                ref={cameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={handleProductImagePick}
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => galleryInputRef.current?.click()}
+                  className="flex-1 gap-1.5"
+                >
+                  <ImagePlus className="h-4 w-4 text-primary" />
+                  Pilih Gambar
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => cameraInputRef.current?.click()}
+                  className="flex-1 gap-1.5"
+                >
+                  <Camera className="h-4 w-4 text-primary" />
+                  Kamera
+                </Button>
+              </div>
+              {imageUrl && (
+                <div className="relative inline-block mt-1">
+                  <img
+                    src={imageUrl}
+                    alt="Preview produk"
+                    className="h-28 w-28 rounded-xl border object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setImageUrl('')}
+                    className="absolute -right-2 -top-2 rounded-full bg-destructive p-1 text-white shadow"
+                    title="Hapus foto produk"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+              <label className="flex items-center gap-2 text-xs font-medium cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={isPublic}
+                  onChange={(e) => setIsPublic(e.target.checked)}
+                  className="accent-primary"
+                />
+                Tampilkan di Katalog Publik (saat stok tersedia)
+              </label>
+            </div>
+
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
                 Batal
@@ -755,6 +895,14 @@ export default function ProductsPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <QrCodeModal
+        open={qrOpen}
+        onOpenChange={setQrOpen}
+        path="/katalog"
+        title="QR Katalog Produk Ready MasterCleaner"
+        subtitle="Pelanggan dapat scan barcode ini untuk melihat katalog produk & stok ready."
+      />
     </div>
   );
 }

@@ -7,6 +7,7 @@ import {
   BookOpenCheck,
   ChevronLeft,
   ChevronRight,
+  Images,
   LayoutDashboard,
   LogOut,
   Package,
@@ -28,6 +29,7 @@ export const MAIN_NAV = [
   { href: '/sales', label: 'Penjualan & Nota', icon: ReceiptText },
   { href: '/transactions', label: 'Keuangan', icon: Wallet },
   { href: '/products', label: 'Produk & Stok', icon: Package },
+  { href: '/portfolio', label: 'Portofolio & QR', icon: Images },
   { href: '/customers', label: 'Pelanggan', icon: Users },
   { href: '/accounting', label: 'Akuntansi & Laba Rugi', icon: BookOpenCheck },
 ];

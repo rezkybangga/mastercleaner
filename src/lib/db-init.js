@@ -70,6 +70,8 @@ const TABLE_STATEMENTS = [
     stock INT NOT NULL DEFAULT 0,
     min_stock INT NOT NULL DEFAULT 5,
     description TEXT,
+    image_url LONGTEXT DEFAULT NULL,
+    is_public TINYINT(1) NOT NULL DEFAULT 1,
     is_active TINYINT(1) NOT NULL DEFAULT 1,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -164,6 +166,18 @@ const TABLE_STATEMENTS = [
     INDEX idx_jlines_entry (journal_entry_id),
     INDEX idx_jlines_account (account_id)
   )`,
+  `CREATE TABLE IF NOT EXISTS portfolios (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(160) NOT NULL,
+    category VARCHAR(80) NOT NULL DEFAULT 'Hasil Pembersihan',
+    description TEXT,
+    image_url LONGTEXT NOT NULL,
+    is_published TINYINT(1) NOT NULL DEFAULT 1,
+    created_by BIGINT DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_portfolio_pub (is_published, created_at)
+  )`,
 ];
 
 async function runInitialization() {
@@ -171,6 +185,16 @@ async function runInitialization() {
 
   for (const stmt of TABLE_STATEMENTS) {
     await pool.query(stmt);
+  }
+
+  // Safe idempotent column migration for existing TiDB / MySQL databases
+  const [imgCol] = await pool.query("SHOW COLUMNS FROM products LIKE 'image_url'");
+  if (!imgCol || imgCol.length === 0) {
+    await pool.query('ALTER TABLE products ADD COLUMN image_url LONGTEXT DEFAULT NULL AFTER description');
+  }
+  const [pubCol] = await pool.query("SHOW COLUMNS FROM products LIKE 'is_public'");
+  if (!pubCol || pubCol.length === 0) {
+    await pool.query('ALTER TABLE products ADD COLUMN is_public TINYINT(1) NOT NULL DEFAULT 1 AFTER image_url');
   }
 
   // Seed default admin account (admin / qwerty) if missing

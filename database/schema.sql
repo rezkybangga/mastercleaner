@@ -76,6 +76,8 @@ CREATE TABLE IF NOT EXISTS products (
   stock INT NOT NULL DEFAULT 0,
   min_stock INT NOT NULL DEFAULT 5,
   description TEXT,
+  image_url LONGTEXT DEFAULT NULL,
+  is_public TINYINT(1) NOT NULL DEFAULT 1,
   is_active TINYINT(1) NOT NULL DEFAULT 1,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
@@ -175,6 +177,19 @@ CREATE TABLE IF NOT EXISTS journal_lines (
   memo VARCHAR(255) DEFAULT NULL,
   INDEX idx_jlines_entry (journal_entry_id),
   INDEX idx_jlines_account (account_id)
+);
+
+CREATE TABLE IF NOT EXISTS portfolios (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(160) NOT NULL,
+  category VARCHAR(80) NOT NULL DEFAULT 'Hasil Pembersihan',
+  description TEXT,
+  image_url LONGTEXT NOT NULL,
+  is_published TINYINT(1) NOT NULL DEFAULT 1,
+  created_by BIGINT DEFAULT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_portfolio_pub (is_published, created_at)
 );
 
 -- ============================================================================

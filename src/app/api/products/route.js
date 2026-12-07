@@ -92,6 +92,8 @@ export async function POST(request) {
     const stock = Math.max(0, parseInt(body.stock || 0, 10));
     const minStock = Math.max(0, parseInt(body.min_stock || 5, 10));
     const description = String(body.description || '').trim();
+    const imageUrl = body.image_url ? String(body.image_url) : null;
+    const isPublic = body.is_public === undefined ? 1 : body.is_public ? 1 : 0;
 
     if (!name || sellPrice <= 0) {
       return Response.json(
@@ -107,9 +109,9 @@ export async function POST(request) {
       }
 
       const [res] = await conn.execute(
-        `INSERT INTO products (sku, name, category, unit, cost_price, sell_price, stock, min_stock, description, is_active)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-        [sku, name, category, unit, costPrice, sellPrice, stock, minStock, description || null]
+        `INSERT INTO products (sku, name, category, unit, cost_price, sell_price, stock, min_stock, description, image_url, is_public, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)`,
+        [sku, name, category, unit, costPrice, sellPrice, stock, minStock, description || null, imageUrl, isPublic]
       );
 
       const productId = res.insertId;
